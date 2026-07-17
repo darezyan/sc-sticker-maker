@@ -1,5 +1,4 @@
 import { mkdir, chmod, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,11 +18,6 @@ async function main() {
   }
 
   const destPath = path.join(BIN_DIR, asset);
-  if (existsSync(destPath)) {
-    console.log(`yt-dlp already present at ${destPath}`);
-    return;
-  }
-
   await mkdir(BIN_DIR, { recursive: true });
 
   const url = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}`;

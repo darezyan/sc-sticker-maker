@@ -80,7 +80,7 @@ export default function App() {
       <h1>Sticker Maker</h1>
       <p className="subtitle">
         Paste a Twitter/X or TikTok video link, optionally trim &amp; crop it,
-        then turn it into a GIF ready to paste into Signal.
+        then turn it into a GIF ready to paste into Snapchat.
       </p>
 
       {(phase === PHASE.IDLE || phase === PHASE.LOADING) && (

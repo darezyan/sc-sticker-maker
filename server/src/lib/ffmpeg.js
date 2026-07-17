@@ -37,6 +37,10 @@ export function trimAndCrop(inputPath, outputPath, { trimStart, trimEnd, crop, w
     }
 
     command
+      // This mp4 is only an intermediate step feeding the GIF encode below,
+      // so a fast preset costs nothing visible while cutting encode time a
+      // lot on the low-CPU free hosting tier.
+      .outputOptions(["-preset", "veryfast", "-crf", "23"])
       .output(outputPath)
       .on("end", resolve)
       .on("error", reject)
@@ -48,7 +52,7 @@ export function toGif(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
     ffmpeg(inputPath)
       .complexFilter([
-        "[0:v] fps=15,scale='min(480,iw)':-2:flags=lanczos,split [a][b]",
+        "[0:v] fps=12,scale='min(400,iw)':-2:flags=lanczos,split [a][b]",
         "[a] palettegen [p]",
         "[b][p] paletteuse",
       ])
