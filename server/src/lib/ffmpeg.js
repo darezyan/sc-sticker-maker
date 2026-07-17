@@ -1,0 +1,60 @@
+import ffmpeg from "fluent-ffmpeg";
+import ffmpegPath from "ffmpeg-static";
+import ffprobePath from "ffprobe-static";
+
+ffmpeg.setFfmpegPath(ffmpegPath);
+ffmpeg.setFfprobePath(ffprobePath.path);
+
+export function probe(filePath) {
+  return new Promise((resolve, reject) => {
+    ffmpeg.ffprobe(filePath, (err, data) => {
+      if (err) return reject(err);
+      const videoStream = data.streams.find((s) => s.codec_type === "video");
+      resolve({
+        duration: Number(data.format.duration) || 0,
+        width: videoStream?.width || 0,
+        height: videoStream?.height || 0,
+      });
+    });
+  });
+}
+
+export function trimAndCrop(inputPath, outputPath, { trimStart, trimEnd, crop, width, height }) {
+  return new Promise((resolve, reject) => {
+    const command = ffmpeg(inputPath);
+
+    if (typeof trimStart === "number") command.setStartTime(trimStart);
+    if (typeof trimStart === "number" && typeof trimEnd === "number") {
+      command.duration(Math.max(trimEnd - trimStart, 0.1));
+    }
+
+    if (crop) {
+      const cropW = Math.round(crop.wPct * width);
+      const cropH = Math.round(crop.hPct * height);
+      const cropX = Math.round(crop.xPct * width);
+      const cropY = Math.round(crop.yPct * height);
+      command.videoFilters(`crop=${cropW}:${cropH}:${cropX}:${cropY}`);
+    }
+
+    command
+      .output(outputPath)
+      .on("end", resolve)
+      .on("error", reject)
+      .run();
+  });
+}
+
+export function toGif(inputPath, outputPath) {
+  return new Promise((resolve, reject) => {
+    ffmpeg(inputPath)
+      .complexFilter([
+        "[0:v] fps=15,scale='min(480,iw)':-2:flags=lanczos,split [a][b]",
+        "[a] palettegen [p]",
+        "[b][p] paletteuse",
+      ])
+      .output(outputPath)
+      .on("end", resolve)
+      .on("error", reject)
+      .run();
+  });
+}

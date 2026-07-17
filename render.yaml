@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: sc-sticker-maker
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=client
+    startCommand: npm run start --workspace=server
