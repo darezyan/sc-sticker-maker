@@ -3,7 +3,7 @@ import UrlForm from "./components/UrlForm.jsx";
 import VideoPreview from "./components/VideoPreview.jsx";
 import VideoEditor from "./components/VideoEditor.jsx";
 import GifResult from "./components/GifResult.jsx";
-import { fetchVideo, processVideo, convertToGif, deleteSession } from "./api.js";
+import { fetchVideo, uploadVideo, processVideo, convertToGif, deleteSession } from "./api.js";
 
 const PHASE = {
   IDLE: "idle",
@@ -23,11 +23,11 @@ export default function App() {
   const [gifUrl, setGifUrl] = useState(null);
   const [error, setError] = useState(null);
 
-  async function handleFetch(url) {
+  async function loadSession(loader) {
     setError(null);
     setPhase(PHASE.LOADING);
     try {
-      const data = await fetchVideo(url);
+      const data = await loader();
       setSession(data);
       setDisplayUrl(data.previewUrl);
       setEditedSource("source");
@@ -36,6 +36,14 @@ export default function App() {
       setError(err.message);
       setPhase(PHASE.IDLE);
     }
+  }
+
+  function handleFetch(url) {
+    return loadSession(() => fetchVideo(url));
+  }
+
+  function handleUpload(file) {
+    return loadSession(() => uploadVideo(file));
   }
 
   async function handleApplyEdit({ trimStart, trimEnd, crop }) {
@@ -84,12 +92,16 @@ export default function App() {
       </p>
 
       {(phase === PHASE.IDLE || phase === PHASE.LOADING) && (
-        <UrlForm onSubmit={handleFetch} disabled={phase === PHASE.LOADING} />
+        <UrlForm
+          onSubmitUrl={handleFetch}
+          onSubmitFile={handleUpload}
+          disabled={phase === PHASE.LOADING}
+        />
       )}
 
       {error && <p className="error-banner">{error}</p>}
 
-      {phase === PHASE.LOADING && <p className="hint">Fetching video...</p>}
+      {phase === PHASE.LOADING && <p className="hint">Processing video...</p>}
 
       {phase === PHASE.PREVIEW && (
         <VideoPreview

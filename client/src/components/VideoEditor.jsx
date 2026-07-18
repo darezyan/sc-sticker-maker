@@ -6,10 +6,30 @@ const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
 export default function VideoEditor({ previewUrl, duration, width, height, onApply, onCancel, busy }) {
   const wrapperRef = useRef(null);
+  const videoRef = useRef(null);
   const dragRef = useRef(null);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(duration || 1);
   const [crop, setCrop] = useState({ x: 0, y: 0, w: 1, h: 1 });
+
+  function seekTo(time) {
+    const video = videoRef.current;
+    if (!video) return;
+    video.pause();
+    video.currentTime = time;
+  }
+
+  function handleTrimStartChange(e) {
+    const value = Math.min(Number(e.target.value), trimEnd - 0.1);
+    setTrimStart(value);
+    seekTo(value);
+  }
+
+  function handleTrimEndChange(e) {
+    const value = Math.max(Number(e.target.value), trimStart + 0.1);
+    setTrimEnd(value);
+    seekTo(value);
+  }
 
   const getPoint = useCallback((e) => {
     const rect = wrapperRef.current.getBoundingClientRect();
@@ -96,7 +116,14 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
         ref={wrapperRef}
       >
         <div className="crop-video-clip">
-          <video src={mediaUrl(previewUrl)} muted loop autoPlay playsInline className="crop-video" />
+          <video
+            ref={videoRef}
+            src={mediaUrl(previewUrl)}
+            muted
+            playsInline
+            className="crop-video"
+            onLoadedMetadata={() => seekTo(trimStart)}
+          />
         </div>
         <div
           className="crop-box"
@@ -126,7 +153,7 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
           max={safeDuration}
           step={0.1}
           value={trimStart}
-          onChange={(e) => setTrimStart(Math.min(Number(e.target.value), trimEnd - 0.1))}
+          onChange={handleTrimStartChange}
         />
         <input
           type="range"
@@ -134,12 +161,13 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
           max={safeDuration}
           step={0.1}
           value={trimEnd}
-          onChange={(e) => setTrimEnd(Math.max(Number(e.target.value), trimStart + 0.1))}
+          onChange={handleTrimEndChange}
         />
       </div>
       <p className="hint">
         Trim: {trimStart.toFixed(1)}s &ndash; {trimEnd.toFixed(1)}s (
-        {(trimEnd - trimStart).toFixed(1)}s). Drag the box to crop.
+        {(trimEnd - trimStart).toFixed(1)}s). Drag either handle to preview
+        that frame. Drag the box to crop.
       </p>
 
       <div className="actions">

@@ -20,6 +20,15 @@ export function fetchVideo(url) {
   }).then(json);
 }
 
+export function uploadVideo(file) {
+  const formData = new FormData();
+  formData.append("video", file);
+  return fetch(`${API_BASE}/api/upload`, {
+    method: "POST",
+    body: formData,
+  }).then(json);
+}
+
 export function processVideo(id, { trimStart, trimEnd, crop }) {
   return fetch(`${API_BASE}/api/process/${id}`, {
     method: "POST",

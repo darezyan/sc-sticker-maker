@@ -48,6 +48,29 @@ export function trimAndCrop(inputPath, outputPath, { trimStart, trimEnd, crop, w
   });
 }
 
+function runFfmpeg(inputPath, outputPath, outputOptions) {
+  return new Promise((resolve, reject) => {
+    ffmpeg(inputPath)
+      .outputOptions(outputOptions)
+      .output(outputPath)
+      .on("end", resolve)
+      .on("error", reject)
+      .run();
+  });
+}
+
+export async function remuxToMp4(inputPath, outputPath) {
+  try {
+    // Fast path: just repackage into an mp4 container, no re-encode. Works
+    // for the vast majority of phone-camera clips (h264/hevc + aac).
+    await runFfmpeg(inputPath, outputPath, ["-c", "copy", "-movflags", "+faststart"]);
+  } catch {
+    // Some codec/container combos can't be stream-copied into mp4 --
+    // fall back to a real (fast-preset) encode.
+    await runFfmpeg(inputPath, outputPath, ["-preset", "veryfast", "-crf", "23"]);
+  }
+}
+
 export function toGif(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
     ffmpeg(inputPath)
