@@ -28,13 +28,20 @@ export function trimAndCrop(inputPath, outputPath, { trimStart, trimEnd, crop, w
       command.duration(Math.max(trimEnd - trimStart, 0.1));
     }
 
+    const filters = [];
     if (crop) {
       const cropW = Math.round(crop.wPct * width);
       const cropH = Math.round(crop.hPct * height);
       const cropX = Math.round(crop.xPct * width);
       const cropY = Math.round(crop.yPct * height);
-      command.videoFilters(`crop=${cropW}:${cropH}:${cropX}:${cropY}`);
+      filters.push(`crop=${cropW}:${cropH}:${cropX}:${cropY}`);
     }
+    // Phone camera video can be far higher resolution than a sticker GIF
+    // ever needs (1080p/4K, vs. TikTok/Twitter's already-compressed
+    // downloads) -- capping it here means the GIF step also decodes far
+    // fewer pixels, not just this intermediate encode.
+    filters.push("scale='min(960,iw)':-2:flags=lanczos");
+    command.videoFilters(filters);
 
     command
       // This mp4 is only an intermediate step feeding the GIF encode below,

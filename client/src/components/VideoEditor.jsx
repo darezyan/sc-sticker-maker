@@ -31,6 +31,21 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
     seekTo(value);
   }
 
+  function handlePreviewTrim() {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = trimStart;
+    video.play();
+  }
+
+  function handleVideoTimeUpdate() {
+    const video = videoRef.current;
+    if (video && video.currentTime >= trimEnd) {
+      video.pause();
+      video.currentTime = trimEnd;
+    }
+  }
+
   const getPoint = useCallback((e) => {
     const rect = wrapperRef.current.getBoundingClientRect();
     return {
@@ -123,6 +138,7 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
             playsInline
             className="crop-video"
             onLoadedMetadata={() => seekTo(trimStart)}
+            onTimeUpdate={handleVideoTimeUpdate}
           />
         </div>
         <div
@@ -167,10 +183,14 @@ export default function VideoEditor({ previewUrl, duration, width, height, onApp
       <p className="hint">
         Trim: {trimStart.toFixed(1)}s &ndash; {trimEnd.toFixed(1)}s (
         {(trimEnd - trimStart).toFixed(1)}s). Drag either handle to preview
-        that frame. Drag the box to crop.
+        that frame, or press Preview to play the trimmed range. Drag the box
+        to crop.
       </p>
 
       <div className="actions">
+        <button onClick={handlePreviewTrim} disabled={busy} className="ghost">
+          ▶ Preview
+        </button>
         <button onClick={handleApply} disabled={busy} className="primary">
           {busy ? "Applying..." : "Apply"}
         </button>

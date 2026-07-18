@@ -85,7 +85,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <h1>Sticker Maker</h1>
+      <h1>Sticker Maker by Zayan</h1>
       <p className="subtitle">
         Paste a Twitter/X or TikTok video link, optionally trim &amp; crop it,
         then turn it into a GIF ready to paste into Snapchat.
